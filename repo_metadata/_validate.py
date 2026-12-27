@@ -137,6 +137,17 @@ def _is_date(value: object) -> bool:
 
 def declared_url(text: str) -> str | None:
     """Return the public URL of a metadata file: `url` in its `[codemeta]` table."""
-    table = tomllib.loads(text).get("codemeta")
-    url = table.get("url") if isinstance(table, dict) else None
+    url = _codemeta(text).get("url")
     return url if isinstance(url, str) else None
+
+
+def declared_publications(text: str) -> list[str]:
+    """Return the `referencePublication` links of the `[codemeta]` table."""
+    value = _codemeta(text).get("referencePublication")
+    items = value if isinstance(value, list) else [value]
+    return [item for item in items if isinstance(item, str) and is_url(item)]
+
+
+def _codemeta(text: str) -> dict[str, Any]:
+    table = tomllib.loads(text).get("codemeta")
+    return table if isinstance(table, dict) else {}

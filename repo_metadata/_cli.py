@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from repo_metadata import _github
-from repo_metadata._validate import FILE_NAME, declared_url, validate_text
+from repo_metadata._validate import FILE_NAME, declared_publications, declared_url, validate_text
 
 _ROOT = Path.home() / "workspace" / "prototypes"
 _OWNERS = ["monperrus", "ASSERT-KTH"]
@@ -62,7 +62,10 @@ def _list(args: argparse.Namespace) -> int:
             continue
         entries.append({"folder": file.parent.name, "metadata": data})
         if not args.json:
-            print(f"{file.parent.name}  {declared_url(text) or ''}".rstrip())
+            links = [declared_url(text), *declared_publications(text), ""]
+            print(
+                f"{file.parent.name}  {next(link for link in links if link is not None)}".rstrip()
+            )
     if args.json:
         _print_json(entries)
     return status
@@ -76,7 +79,7 @@ def _check_github(args: argparse.Namespace) -> int:
     problems = [
         problem
         for repo in repos
-        if not (args.skip_forks and repo.fork)
+        if (args.include_forks or not repo.fork)
         and (problem := _github.compare(repo, local.get(repo.name.lower())))
     ]
     if args.json:
@@ -109,7 +112,11 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument(
         "--owner", action="append", help=f"repeatable (default: {', '.join(_OWNERS)})"
     )
-    check.add_argument("--skip-forks", action="store_true", help="ignore forked repositories")
+    forks = check.add_mutually_exclusive_group()
+    forks.add_argument(
+        "--include-forks", action="store_true", help="also check forks (ignored by default)"
+    )
+    forks.add_argument("--skip-forks", action="store_true", help="the default; kept for scripts")
     check.set_defaults(run=_check_github)
 
     for command in (listing, check):

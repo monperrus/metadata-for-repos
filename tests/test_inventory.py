@@ -57,6 +57,34 @@ def test_archived_is_listed_but_no_failure() -> None:
     assert problem is not None and not problem.failure
 
 
+PAPER = "https://arxiv.org/pdf/1"
+
+
+def paper(value: str, url: str = "") -> str:
+    line = f'url = "{url}"\n' if url else ""
+    return (
+        f'schema = "{ROOT}"\n[codemeta]\nschema = "{CODEMETA}"\n'
+        f"{line}referencePublication = {value}\n"
+    )
+
+
+@pytest.mark.parametrize("value", [f'"{PAPER}"', f'["https://x.org/2", "{PAPER}"]'])
+def test_publication_is_accepted_as_homepage(value: str) -> None:
+    assert compare(repo(PAPER, paper(value)), None) is None
+
+
+def test_publication_does_not_hide_another_url() -> None:
+    assert compare(repo(PAPER, paper(f'"{PAPER}"', "https://a.org")), None) is not None
+
+
+def test_publication_needs_no_homepage() -> None:
+    assert compare(repo("", paper(f'"{PAPER}"')), None) is None
+
+
+def test_another_publication_is_a_disagreement() -> None:
+    assert compare(repo(PAPER, paper('"https://x.org/2"')), None) is not None
+
+
 def checkout(root: Path, name: str, remote: str, text: str | None) -> None:
     folder = root / name
     folder.mkdir()
@@ -74,11 +102,12 @@ def test_check_github(
     repos = [repo("https://a.org"), Repo("o/fork", "https://up.org", False, True, None)]
     monkeypatch.setattr(_github, "fetch_repos", lambda owner: repos)
     args = ["check-github", "--root", str(tmp_path), "--owner", "o"]
-    assert main(args) == 1
-    out = capsys.readouterr().out
-    assert "o/fork" in out and "o/r" not in out
+    assert main(args) == 0
     assert main([*args, "--skip-forks"]) == 0
     assert capsys.readouterr().out == ""
+    assert main([*args, "--include-forks"]) == 1
+    out = capsys.readouterr().out
+    assert "o/fork" in out and "o/r" not in out
 
 
 def test_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

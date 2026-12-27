@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from repo_metadata._validate import FILE_NAME, declared_url
+from repo_metadata._validate import FILE_NAME, declared_publications, declared_url
 
 _REMOTE = re.compile(
     r"(?:git@github\.com:|(?:https|ssh)://(?:[^@/]+@)?github\.com/)([\w-]+/[\w.-]+?)(?:\.git)?/?"
@@ -128,16 +128,24 @@ def local_files(root: Path) -> dict[str, str]:
 
 
 def compare(repo: Repo, local: str | None) -> Problem | None:
-    """Compare the homepage on GitHub with the declared URL; the local file wins."""
+    """Compare the homepage on GitHub with the metadata file; the local file wins.
+
+    The homepage must be the declared URL or, when none is declared, one of the publications.
+    """
     text = local if local is not None else repo.text
+    homepage = repo.homepage.rstrip("/")
+    declared: list[str] = []
     try:
-        declared = declared_url(text) if text is not None else None
+        if text is not None:
+            url = declared_url(text)
+            declared = [url] if url else declared_publications(text) if homepage else []
     except tomllib.TOMLDecodeError as error:
         return Problem(repo.name, f"invalid TOML: {error}", not repo.archived)
-    if (declared or "").rstrip("/") == repo.homepage.rstrip("/"):
+    if homepage in [link.rstrip("/") for link in declared or [""]]:
         return None
     if text is None:
         message = f"homepage {repo.homepage} but no {FILE_NAME}"
     else:
-        message = f"homepage {repo.homepage or 'unset'}, {FILE_NAME} says {declared or 'nothing'}"
+        says = ", ".join(declared) or "nothing"
+        message = f"homepage {repo.homepage or 'unset'}, {FILE_NAME} says {says}"
     return Problem(repo.name, message, not repo.archived)

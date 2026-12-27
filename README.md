@@ -33,9 +33,9 @@ app = "example"
 uv tool install .
 repo-metadata validate                    # ./repo-metadata.toml; silent when valid
 repo-metadata validate ../*/repo-metadata.toml
-repo-metadata list                        # folders of ~/workspace/prototypes with a file, and their URL
+repo-metadata list                        # folders of ~/workspace/prototypes with a file, and their link
 repo-metadata check-github                # fails when a homepage on GitHub and a file disagree
-repo-metadata check-github --skip-forks
+repo-metadata check-github --include-forks
 ```
 
 Every command has `--json` and `--help`. Exit codes: 0 in order, 1 problems found, 2 usage error or
@@ -44,7 +44,9 @@ GitHub unreachable.
 - Schemas are downloaded once into `~/.cache/repo-metadata`; validation is offline afterwards, except
   the visibility check of private-only blocks.
 - `check-github` reads the local checkout first, then the default branch on GitHub. A homepage without
-  a file is a failure. Archived repositories are read-only, so they are shown but do not fail. It
+  a file is a failure. The homepage must be `url` or, when there is no `url`, one of the
+  `referencePublication` links. Forks are ignored, since they inherit the homepage of their upstream;
+  `--include-forks` checks them too. Archived repositories are read-only, so they are shown but do not fail. It
   never writes to GitHub.
 
 The schemas live in [repo-metadata-schemas](https://github.com/monperrus/repo-metadata-schemas).
