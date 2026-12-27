@@ -35,13 +35,15 @@ app = "example"
 ## Usage
 
 ```console
-uv tool install .
+uv tool install git+https://github.com/monperrus/metadata-for-repos
 repo-metadata validate                    # ./repo-metadata.toml; silent when valid
 repo-metadata validate ../*/repo-metadata.toml
 repo-metadata list                        # folders of ~/workspace/prototypes with a file, and their link
 repo-metadata check-github                # fails when a homepage on GitHub and a file disagree
 repo-metadata check-github --include-forks
 ```
+
+The default folder and GitHub accounts are the author's: give yours with `--root` and `--owner`.
 
 Every command has `--json` and `--help`. Exit codes: 0 in order, 1 problems found, 2 usage error or
 GitHub unreachable.
