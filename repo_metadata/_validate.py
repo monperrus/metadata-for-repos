@@ -51,9 +51,27 @@ def _validate_block(
         errors = list(_context_errors(fields, context, ""))
     else:
         errors = list(_json_schema_errors(block, schema))
-    if schema.get(PRIVATE_ONLY) is True and visibility() not in ("PRIVATE", "INTERNAL"):
-        errors.append("allowed only in a private repository; this one is public or unknown")
+    private = _private_only(block, schema)
+    if private and visibility() not in ("PRIVATE", "INTERNAL"):
+        errors += [
+            f"{what} allowed only in a private repository; this one is public or unknown"
+            for what in private
+        ]
     return [prefix + error for error in errors]
+
+
+def _private_only(block: dict[str, Any], schema: dict[str, Any]) -> list[str]:
+    """Return what the schema reserves to private repositories: the block, or some of its keys."""
+    if schema.get(PRIVATE_ONLY) is True:
+        return ["block"]
+    properties = schema.get("properties")
+    if not isinstance(properties, dict):
+        return []
+    return [
+        f"{key}:"
+        for key in block
+        if isinstance(rule := properties.get(key), dict) and rule.get(PRIVATE_ONLY) is True
+    ]
 
 
 def _json_schema_errors(block: dict[str, Any], schema: dict[str, Any]) -> Iterator[str]:
@@ -135,19 +153,16 @@ def _is_date(value: object) -> bool:
     return True
 
 
-def declared_url(text: str) -> str | None:
-    """Return the public URL of a metadata file: `url` in its `[codemeta]` table."""
-    url = _codemeta(text).get("url")
-    return url if isinstance(url, str) else None
-
-
-def declared_publications(text: str) -> list[str]:
-    """Return the `referencePublication` links of the `[codemeta]` table."""
-    value = _codemeta(text).get("referencePublication")
-    items = value if isinstance(value, list) else [value]
-    return [item for item in items if isinstance(item, str) and is_url(item)]
-
-
-def _codemeta(text: str) -> dict[str, Any]:
-    table = tomllib.loads(text).get("codemeta")
-    return table if isinstance(table, dict) else {}
+def declared_links(text: str) -> tuple[str | None, list[str]]:
+    """Return the public URL of a metadata file, and its other links: private URL, publications."""
+    data = tomllib.loads(text)
+    links, codemeta = (
+        table if isinstance(table := data.get(name), dict) else {} for name in ("links", "codemeta")
+    )
+    papers = codemeta.get("referencePublication")
+    others = [links.get("private_url"), *(papers if isinstance(papers, list) else [papers])]
+    public = links.get("public_url")
+    return (
+        public if isinstance(public, str) else None,
+        [link for link in others if isinstance(link, str) and is_url(link)],
+    )

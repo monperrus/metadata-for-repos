@@ -11,6 +11,7 @@ SHA = "a" * 40
 BASE = f"https://github.com/o/schemas/blob/{SHA}"
 ROOT = f"{BASE}/root.schema.json"
 CODEMETA = f"{BASE}/codemeta.jsonld"
+LINKS = f"{BASE}/links.schema.json"
 DEPLOYMENT = f"{BASE}/deployment.schema.json"
 
 SCHEMAS = {
@@ -24,6 +25,15 @@ SCHEMAS = {
         "x-private-only": True,
         "type": "object",
         "properties": {"schema": True, "host": {"type": "string"}},
+        "additionalProperties": False,
+    },
+    "links.schema.json": {
+        "type": "object",
+        "properties": {
+            "schema": True,
+            "public_url": {"type": "string"},
+            "private_url": {"type": "string", "x-private-only": True},
+        },
         "additionalProperties": False,
     },
     "remote-ref.schema.json": {"$ref": "https://example.org/moving.json"},

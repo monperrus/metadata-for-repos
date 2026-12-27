@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from repo_metadata._validate import FILE_NAME, declared_publications, declared_url
+from repo_metadata._validate import FILE_NAME, declared_links
 
 _REMOTE = re.compile(
     r"(?:git@github\.com:|(?:https|ssh)://(?:[^@/]+@)?github\.com/)([\w-]+/[\w.-]+?)(?:\.git)?/?"
@@ -130,15 +130,16 @@ def local_files(root: Path) -> dict[str, str]:
 def compare(repo: Repo, local: str | None) -> Problem | None:
     """Compare the homepage on GitHub with the metadata file; the local file wins.
 
-    The homepage must be the declared URL or, when none is declared, one of the publications.
+    The homepage must be the public URL or, when none is declared, the private URL or a
+    publication.
     """
     text = local if local is not None else repo.text
     homepage = repo.homepage.rstrip("/")
     declared: list[str] = []
     try:
         if text is not None:
-            url = declared_url(text)
-            declared = [url] if url else declared_publications(text) if homepage else []
+            public, others = declared_links(text)
+            declared = [public] if public else others if homepage else []
     except tomllib.TOMLDecodeError as error:
         return Problem(repo.name, f"invalid TOML: {error}", not repo.archived)
     if homepage in [link.rstrip("/") for link in declared or [""]]:

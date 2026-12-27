@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import CODEMETA, ROOT
+from conftest import CODEMETA, LINKS, ROOT
 
 from repo_metadata import _github
 from repo_metadata._cli import main
@@ -15,7 +15,7 @@ from repo_metadata._github import Repo, compare
 
 
 def metadata(url: str) -> str:
-    return f'schema = "{ROOT}"\n[codemeta]\nschema = "{CODEMETA}"\nurl = "{url}"\n'
+    return f'schema = "{ROOT}"\n[links]\nschema = "{LINKS}"\npublic_url = "{url}"\n'
 
 
 def repo(
@@ -43,6 +43,13 @@ def test_disagreement(homepage: str, text: str | None) -> None:
     assert problem is not None and problem.failure
 
 
+def test_private_url_may_be_the_homepage_but_needs_none() -> None:
+    text = metadata("https://in.org").replace("public_url", "private_url")
+    assert compare(repo("https://in.org", text), None) is None
+    assert compare(repo("", text), None) is None
+    assert compare(repo("https://b.org", text), None) is not None
+
+
 def test_nothing_declared_anywhere() -> None:
     assert compare(repo(""), None) is None
 
@@ -61,10 +68,10 @@ PAPER = "https://arxiv.org/pdf/1"
 
 
 def paper(value: str, url: str = "") -> str:
-    line = f'url = "{url}"\n' if url else ""
+    links = f'[links]\nschema = "{LINKS}"\npublic_url = "{url}"\n' if url else ""
     return (
-        f'schema = "{ROOT}"\n[codemeta]\nschema = "{CODEMETA}"\n'
-        f"{line}referencePublication = {value}\n"
+        f'schema = "{ROOT}"\n{links}[codemeta]\nschema = "{CODEMETA}"\n'
+        f"referencePublication = {value}\n"
     )
 
 
@@ -117,7 +124,7 @@ def test_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (tmp_path / "p" / "repo-metadata.toml").write_text(metadata("https://a.org"))
     assert main(["list", "--root", str(tmp_path), "--json"]) == 0
     entry = json.loads(capsys.readouterr().out)[0]
-    assert entry["folder"] == "p" and entry["metadata"]["codemeta"]["url"] == "https://a.org"
+    assert entry["folder"] == "p" and entry["metadata"]["links"]["public_url"] == "https://a.org"
     assert main(["list", "--root", str(tmp_path)]) == 0
     assert capsys.readouterr().out.split() == ["p", "https://a.org"]
 

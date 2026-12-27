@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import BASE, CODEMETA, DEPLOYMENT, ROOT
+from conftest import BASE, CODEMETA, DEPLOYMENT, LINKS, ROOT
 
 from repo_metadata._cli import main
 from repo_metadata._validate import validate_text
@@ -87,6 +87,22 @@ def test_json_schema_field_type() -> None:
 def test_private_only(visibility: str | None, refused: bool) -> None:
     errors = check(f'[deployment]\nschema = "{DEPLOYMENT}"\nhost = "h"', visibility)
     assert bool(errors) is refused
+
+
+@pytest.mark.parametrize(
+    ("key", "visibility", "refused"),
+    [
+        ("public_url", "PUBLIC", False),
+        ("private_url", "PUBLIC", True),
+        ("private_url", None, True),
+        ("private_url", "PRIVATE", False),
+        ("url", "PRIVATE", True),
+    ],
+)
+def test_links(key: str, visibility: str | None, refused: bool) -> None:
+    errors = check(f'[links]\nschema = "{LINKS}"\n{key} = "https://a.org"', visibility)
+    assert bool(errors) is refused
+    assert all(key in error for error in errors)
 
 
 def test_remote_ref_is_refused() -> None:

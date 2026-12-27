@@ -7,9 +7,12 @@ meaning never changes; the root schema knows no domain field.
 ```toml
 schema = "https://github.com/monperrus/repo-metadata-schemas/blob/8d047d98109d594bcd48482c851bbfef6574d73e/root.schema.json"
 
+[links]
+schema = "https://github.com/monperrus/repo-metadata-schemas/blob/69abaf774875006c2354e1f447b845d5ac41dba5/links.schema.json"
+public_url = "https://example.org"
+
 [codemeta]
 schema = "https://github.com/codemeta/codemeta/blob/3657b0fa6c75cbf8e541ac1ab9af9acfb080f2c0/codemeta.jsonld"
-url = "https://example.org"
 developmentStatus = "active"
 referencePublication = "https://doi.org/10.1000/example"
 
@@ -20,9 +23,11 @@ platform = "dokku"
 app = "example"
 ```
 
-- `[codemeta]` is [CodeMeta](https://codemeta.github.io) 4.0 itself: `url` is the public URL,
-  `developmentStatus` the lifecycle (by convention a [repostatus.org](https://www.repostatus.org)
-  word), `referencePublication` the papers.
+- `[links]` holds `public_url`, which anyone can open, and `private_url`, behind a login or on a
+  private network. `private_url` is refused in a public repository.
+- `[codemeta]` is [CodeMeta](https://codemeta.github.io) 4.0 itself: `developmentStatus` the
+  lifecycle (by convention a [repostatus.org](https://www.repostatus.org) word),
+  `referencePublication` the papers.
 - `[deployment]` is refused in a public repository, or one whose visibility is unknown.
 - Any other block is welcome, with a schema hosted in any public GitHub repository.
 - A folder with nothing to declare has no file.
@@ -43,11 +48,11 @@ GitHub unreachable.
 
 - Schemas are downloaded once into `~/.cache/repo-metadata`; validation is offline afterwards, except
   the visibility check of private-only blocks.
-- `check-github` reads the local checkout first, then the default branch on GitHub. A homepage without
-  a file is a failure. The homepage must be `url` or, when there is no `url`, one of the
-  `referencePublication` links. Forks are ignored, since they inherit the homepage of their upstream;
-  `--include-forks` checks them too. Archived repositories are read-only, so they are shown but do not fail. It
-  never writes to GitHub.
+- `check-github` reads the local checkout first, then the default branch on GitHub. A homepage
+  without a file is a failure. The homepage must be `public_url` or, when there is none,
+  `private_url` or one of the `referencePublication` links. Forks are ignored, since they inherit
+  the homepage of their upstream; `--include-forks` checks them too. Archived repositories are
+  read-only, so they are shown but do not fail. It never writes to GitHub.
 
 The schemas live in [repo-metadata-schemas](https://github.com/monperrus/repo-metadata-schemas).
 

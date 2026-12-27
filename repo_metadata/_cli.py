@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from repo_metadata import _github
-from repo_metadata._validate import FILE_NAME, declared_publications, declared_url, validate_text
+from repo_metadata._validate import FILE_NAME, declared_links, validate_text
 
 _ROOT = Path.home() / "workspace" / "prototypes"
 _OWNERS = ["monperrus", "ASSERT-KTH"]
@@ -62,10 +62,8 @@ def _list(args: argparse.Namespace) -> int:
             continue
         entries.append({"folder": file.parent.name, "metadata": data})
         if not args.json:
-            links = [declared_url(text), *declared_publications(text), ""]
-            print(
-                f"{file.parent.name}  {next(link for link in links if link is not None)}".rstrip()
-            )
+            public, others = declared_links(text)
+            print("  ".join([file.parent.name, *([public] if public else others[:1])]))
     if args.json:
         _print_json(entries)
     return status
