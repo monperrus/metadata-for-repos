@@ -130,8 +130,7 @@ def local_files(root: Path) -> dict[str, str]:
 def compare(repo: Repo, local: str | None) -> Problem | None:
     """Compare the homepage on GitHub with the metadata file; the local file wins.
 
-    The homepage must be the public URL or, when none is declared, the private URL or a
-    publication.
+    The homepage must be a public URL or, when none is declared, a private URL or a publication.
     """
     text = local if local is not None else repo.text
     homepage = repo.homepage.rstrip("/")
@@ -139,7 +138,7 @@ def compare(repo: Repo, local: str | None) -> Problem | None:
     try:
         if text is not None:
             public, others = declared_links(text)
-            declared = [public] if public else others if homepage else []
+            declared = public or (others if homepage else [])
     except tomllib.TOMLDecodeError as error:
         return Problem(repo.name, f"invalid TOML: {error}", not repo.archived)
     if homepage in [link.rstrip("/") for link in declared or [""]]:

@@ -31,7 +31,7 @@ SCHEMAS = {
         "type": "object",
         "properties": {
             "schema": True,
-            "public_url": {"type": "string"},
+            "public_url": {"type": ["string", "array"]},
             "private_url": {"type": "string", "x-private-only": True},
         },
         "additionalProperties": False,

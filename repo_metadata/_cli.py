@@ -63,7 +63,7 @@ def _list(args: argparse.Namespace) -> int:
         entries.append({"folder": file.parent.name, "metadata": data})
         if not args.json:
             public, others = declared_links(text)
-            print("  ".join([file.parent.name, *([public] if public else others[:1])]))
+            print("  ".join([file.parent.name, *(public or others)[:1]]))
     if args.json:
         _print_json(entries)
     return status

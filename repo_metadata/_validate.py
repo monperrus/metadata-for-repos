@@ -153,16 +153,15 @@ def _is_date(value: object) -> bool:
     return True
 
 
-def declared_links(text: str) -> tuple[str | None, list[str]]:
-    """Return the public URL of a metadata file, and its other links: private URL, publications."""
+def declared_links(text: str) -> tuple[list[str], list[str]]:
+    """Return the public URLs of a metadata file, and its private URLs and publications."""
     data = tomllib.loads(text)
-    links, codemeta = (
-        table if isinstance(table := data.get(name), dict) else {} for name in ("links", "codemeta")
-    )
-    papers = codemeta.get("referencePublication")
-    others = [links.get("private_url"), *(papers if isinstance(papers, list) else [papers])]
-    public = links.get("public_url")
-    return (
-        public if isinstance(public, str) else None,
-        [link for link in others if isinstance(link, str) and is_url(link)],
-    )
+
+    def urls(table: str, key: str) -> list[str]:
+        block = data.get(table)
+        value = block.get(key) if isinstance(block, dict) else None
+        items = value if isinstance(value, list) else [value]
+        return [item for item in items if isinstance(item, str) and is_url(item)]
+
+    others = urls("links", "private_url") + urls("codemeta", "referencePublication")
+    return urls("links", "public_url"), others

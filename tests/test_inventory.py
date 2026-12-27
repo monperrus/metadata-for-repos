@@ -50,6 +50,14 @@ def test_private_url_may_be_the_homepage_but_needs_none() -> None:
     assert compare(repo("https://b.org", text), None) is not None
 
 
+@pytest.mark.parametrize("homepage", ["https://a.org", "https://b.org/p.pdf"])
+def test_any_public_url_may_be_the_homepage(homepage: str) -> None:
+    text = metadata("X").replace('"X"', '["https://a.org/", "https://b.org/p.pdf"]')
+    assert compare(repo(homepage, text), None) is None
+    assert compare(repo("https://c.org", text), None) is not None
+    assert compare(repo("", text), None) is not None
+
+
 def test_nothing_declared_anywhere() -> None:
     assert compare(repo(""), None) is None
 

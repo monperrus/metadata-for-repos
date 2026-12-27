@@ -8,7 +8,7 @@ meaning never changes; the root schema knows no domain field.
 schema = "https://github.com/monperrus/repo-metadata-schemas/blob/8d047d98109d594bcd48482c851bbfef6574d73e/root.schema.json"
 
 [links]
-schema = "https://github.com/monperrus/repo-metadata-schemas/blob/69abaf774875006c2354e1f447b845d5ac41dba5/links.schema.json"
+schema = "https://github.com/monperrus/repo-metadata-schemas/blob/b4194782572200edf62de1900cc0b31027d6662f/links.schema.json"
 public_url = "https://example.org"
 
 [codemeta]
@@ -24,7 +24,7 @@ app = "example"
 ```
 
 - `[links]` holds `public_url`, which anyone can open, and `private_url`, behind a login or on a
-  private network. `private_url` is refused in a public repository.
+  private network. `private_url` is refused in a public repository. Each is one URL or a list.
 - `[codemeta]` is [CodeMeta](https://codemeta.github.io) 4.0 itself: `developmentStatus` the
   lifecycle (by convention a [repostatus.org](https://www.repostatus.org) word),
   `referencePublication` the papers.
@@ -49,7 +49,7 @@ GitHub unreachable.
 - Schemas are downloaded once into `~/.cache/repo-metadata`; validation is offline afterwards, except
   the visibility check of private-only blocks.
 - `check-github` reads the local checkout first, then the default branch on GitHub. A homepage
-  without a file is a failure. The homepage must be `public_url` or, when there is none,
+  without a file is a failure. The homepage must be a `public_url` or, when there is none,
   `private_url` or one of the `referencePublication` links. Forks are ignored, since they inherit
   the homepage of their upstream; `--include-forks` checks them too. Archived repositories are
   read-only, so they are shown but do not fail. It never writes to GitHub.
