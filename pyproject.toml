@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "repo-metadata"
+version = "0.1.0"
+description = "Per-repository metadata file whose blocks each pin their own schema by commit"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Martin Monperrus" }]
+requires-python = ">=3.12"
+dependencies = ["jsonschema>=4.23", "referencing>=0.35"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "mypy", "ruff", "types-jsonschema"]
+
+[project.scripts]
+repo-metadata = "repo_metadata._cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["repo_metadata"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
